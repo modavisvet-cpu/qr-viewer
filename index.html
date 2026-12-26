@@ -4,75 +4,59 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta http-equiv="Cache-Control" content="no-cache,no-store,must-revalidate">
 <title>.</title>
 <style>
 *{margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{background:#fff;overflow:hidden;height:100%;position:fixed;width:100%}
-#view{position:fixed;top:0;left:0;right:0;bottom:0;overflow:hidden;background:#fff;touch-action:none}
-img{display:block;width:100%;height:auto;position:absolute;top:0;left:0}
-#close{position:fixed;bottom:20px;right:20px;background:rgba(0,0,0,0.12);color:#555;border:none;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer;z-index:10}
+html,body{background:#fff;overscroll-behavior:none}
+html.locked,html.locked body{overflow:hidden;height:100%;touch-action:none}
+img{display:block;width:100%;height:auto;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#close{position:fixed;bottom:20px;right:20px;background:rgba(0,0,0,0.12);color:#555;border:none;border-radius:50%;width:44px;height:44px;font-size:20px;z-index:10}
 </style>
 </head>
 <body>
-<div id="view">
-<img id="img">
-</div>
-<button id="close" onclick="cleanup()">✕</button>
+<img id="img" draggable="false">
+<button id="close">✕</button>
 <script>
 var src=new URLSearchParams(location.search).get('img');
+var root=document.documentElement;
+var img=document.getElementById('img');
+var closeBtn=document.getElementById('close');
+
+function isFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
+
+function enterFS(e){
+  if(e && e.target===closeBtn) return;
+  if(isFS()) return;
+  var rfs=root.requestFullscreen||root.webkitRequestFullscreen;
+  var p=null;
+  if(rfs){try{p=rfs.call(root,{navigationUI:'hide'})}catch(err){}}
+  root.classList.remove('locked');
+  if(p&&p.catch)p.catch(function(){root.classList.remove('locked')});
+}
+
 if(src){
   history.replaceState(null,'',location.pathname);
-  var img=document.getElementById('img');
-  var view=document.getElementById('view');
   img.src=src;
-
-  // hide address bar once on load
-  document.body.style.height='300vh';
-  document.body.style.position='static';
-  document.body.style.overflow='auto';
-  var t=Date.now();
-  function push(){
-    window.scrollTo(0,200);
-    if(Date.now()-t<2000)requestAnimationFrame(push);
-    else{
-      // lock everything after bar is hidden
-      document.body.style.overflow='hidden';
-      document.body.style.position='fixed';
-      document.body.style.height='100%';
-    }
-  }
-  requestAnimationFrame(push);
-
-  // custom touch scroll for the image (browser doesn't know about it)
-  var offset=0, maxOff=0, startY=0, curOff=0;
-  img.onload=function(){
-    maxOff=Math.max(0, img.offsetHeight - view.offsetHeight);
-  };
-  window.addEventListener('resize',function(){
-    if(img.naturalHeight) maxOff=Math.max(0, img.offsetHeight - view.offsetHeight);
+  root.classList.add('locked');
+  document.addEventListener('touchend',enterFS,{passive:true});
+  document.addEventListener('click',enterFS);
+  document.addEventListener('fullscreenchange',function(){
+    if(!isFS()){root.classList.add('locked');window.scrollTo(0,0)}
   });
-
-  view.addEventListener('touchstart',function(e){
-    startY=e.touches[0].clientY;
-    curOff=offset;
-  },{passive:true});
-
-  view.addEventListener('touchmove',function(e){
-    e.preventDefault();
-    var dy=startY - e.touches[0].clientY;
-    offset=Math.max(0, Math.min(maxOff, curOff + dy));
-    img.style.transform='translateY('+(-offset)+'px)';
-  },{passive:false});
+  document.addEventListener('webkitfullscreenchange',function(){
+    if(!isFS()){root.classList.add('locked');window.scrollTo(0,0)}
+  });
 }
-function cleanup(){
-  document.getElementById('img').src='';
+
+closeBtn.addEventListener('click',function(e){
+  e.stopPropagation();
+  if(isFS())(document.exitFullscreen||document.webkitExitFullscreen).call(document);
+  img.src='';
   document.body.innerHTML='';
-  try{window.close()}catch(e){}
+  try{window.close()}catch(err){}
   location.href='about:blank';
-}
+});
 </script>
 </body>
 </html>
