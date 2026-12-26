@@ -35,27 +35,32 @@ function enterFS(e){
   if(p&&p.catch)p.catch(function(){root.classList.remove('locked')});
 }
 
+var closing=false;
+function wipeAndClose(){
+  if(closing) return;
+  closing=true;
+  img.removeAttribute('src');
+  document.body.innerHTML='';
+  // a tab opened from a scanner app has a single history entry, so the browser lets the page close it
+  try{window.close()}catch(err){}
+  setTimeout(function(){location.replace('about:blank')},150);
+}
+
 if(src){
   history.replaceState(null,'',location.pathname);
   img.src=src;
   root.classList.add('locked');
   document.addEventListener('touchend',enterFS,{passive:true});
   document.addEventListener('click',enterFS);
-  document.addEventListener('fullscreenchange',function(){
-    if(!isFS()){root.classList.add('locked');window.scrollTo(0,0)}
-  });
-  document.addEventListener('webkitfullscreenchange',function(){
-    if(!isFS()){root.classList.add('locked');window.scrollTo(0,0)}
-  });
+  // "back" in fullscreen first exits fullscreen: treat that as closing the viewer
+  document.addEventListener('fullscreenchange',function(){if(!isFS())wipeAndClose()});
+  document.addEventListener('webkitfullscreenchange',function(){if(!isFS())wipeAndClose()});
+  window.addEventListener('pagehide',function(){img.removeAttribute('src')});
 }
 
 closeBtn.addEventListener('click',function(e){
   e.stopPropagation();
-  if(isFS())(document.exitFullscreen||document.webkitExitFullscreen).call(document);
-  img.src='';
-  document.body.innerHTML='';
-  try{window.close()}catch(err){}
-  location.href='about:blank';
+  wipeAndClose();
 });
 </script>
 </body>
